@@ -16,6 +16,8 @@
     "@capacitor/cli": "^8.2.0",
     "@capacitor/core": "^8.2.0",
     "axios": "^1.7.9",
+    "emoji-picker-element": "^1.30.0",
+    "emoji-picker-element-data": "^1.9.0",
     "lucide-vue-next": "^0.577.0",
     "pinia": "^2.3.0",
     "vue": "^3.5.13",

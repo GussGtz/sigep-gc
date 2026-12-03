@@ -205,6 +205,29 @@ async function initDB() {
       )
     `);
 
+    // ── Chat: archivos adjuntos (fotos, videos, GIFs, notas de voz, documentos) ──
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS chat_archivos (
+        id          SERIAL PRIMARY KEY,
+        subido_por  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+        mime        VARCHAR(120) NOT NULL,
+        nombre      VARCHAR(255),
+        tamano      INTEGER NOT NULL,
+        datos       BYTEA NOT NULL,
+        miniatura   BYTEA,
+        created_at  TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    for (const sql of [
+      `ALTER TABLE mensajes_directos ADD COLUMN IF NOT EXISTS tipo       VARCHAR(20) NOT NULL DEFAULT 'texto'`,
+      `ALTER TABLE mensajes_directos ADD COLUMN IF NOT EXISTS archivo_id INTEGER REFERENCES chat_archivos(id) ON DELETE SET NULL`,
+      `ALTER TABLE mensajes_directos ADD COLUMN IF NOT EXISTS meta       JSONB`,
+      `CREATE INDEX IF NOT EXISTS idx_mensajes_par     ON mensajes_directos (de_usuario_id, para_usuario_id, created_at DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_mensajes_archivo ON mensajes_directos (archivo_id) WHERE archivo_id IS NOT NULL`,
+    ]) {
+      await pool.query(sql);
+    }
+
     // ── GPS - posición actual por conductor (UPSERT) ──
     await pool.query(`
       CREATE TABLE IF NOT EXISTS conductor_ubicaciones (
@@ -439,6 +462,8 @@ wss.on('connection', (ws, req) => {
           ws.send(JSON.stringify({
             type:           'chat_sent',
             id:             row.id,
+            tipo:           'texto',
+            leido:          false,
             de_usuario_id:  user.id,
             para_usuario_id,
             mensaje:        mensaje.trim(),

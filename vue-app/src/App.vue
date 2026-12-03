@@ -124,6 +124,7 @@ watch(() => auth.token, (token) => {
   if (token) {
     wsStore.on('chat_message',    chat.recibirMensaje)
     wsStore.on('chat_sent',       chat.confirmarEnviado)
+    wsStore.on('chat_read',       chat.marcarLeidosPor)
     wsStore.on('location_update',   gps.recibirUbicacion)
     wsStore.on('conductor_offline', gps.recibirUbicacion)
     // ── Actualización en tiempo real: cualquier mutación del servidor
