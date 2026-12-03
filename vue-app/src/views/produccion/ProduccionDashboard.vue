@@ -4,8 +4,7 @@
     <!-- ── Header fijo ── -->
     <header class="fixed top-0 inset-x-0 z-40 h-14 bg-white border-b border-black/[0.06] flex items-center px-4 gap-3 shadow-soft">
       <div class="flex items-center gap-2 flex-1">
-        <img src="/icons/icon-square.svg" class="w-7 h-7 rounded-lg object-contain" alt="Glass Caribe"/>
-        <span class="font-bold text-gray-900 text-sm tracking-wide">Glass Caribe</span>
+        <BrandLogo :size="30" />
       </div>
       <!-- Chat — solo desktop; en mobile lo maneja el bottom nav -->
       <router-link to="/chat"
@@ -56,7 +55,7 @@
       <!-- ── Banner de bienvenida ── -->
       <div class="bg-white border-b border-gray-100 px-5 py-5 lg:px-8">
         <div class="max-w-5xl mx-auto">
-          <p class="text-xs text-gray-400 font-medium uppercase tracking-wider">Producción · Glass Caribe</p>
+          <p class="text-xs text-gray-400 font-medium uppercase tracking-wider">Panel de producción</p>
           <h1 class="font-serif text-xl font-bold text-gray-900 mt-0.5">Cola de producción</h1>
           <p class="text-xs text-gray-400 mt-0.5">{{ fechaHoy }}</p>
         </div>
@@ -373,6 +372,7 @@
 </template>
 
 <script setup>
+import BrandLogo from '../../components/shared/BrandLogo.vue'
 import { MessageCircle, Lock, Smartphone, LogOut } from 'lucide-vue-next'
 import { ref, computed, reactive, onMounted, onUnmounted, inject } from 'vue'
 import { useRouter } from 'vue-router'

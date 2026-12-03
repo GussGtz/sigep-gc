@@ -43,7 +43,7 @@
           <div class="auth-field" :class="{ invalid: emailError }">
             <Mail class="auth-field-icon" :stroke-width="1.8" />
             <input id="fp-email" ref="emailRef" v-model.trim="form.email" type="email" inputmode="email"
-              class="auth-input" placeholder="usuario@glasscaribe.com" autocomplete="email"
+              class="auth-input" placeholder="usuario@empresa.com" autocomplete="email"
               :aria-invalid="!!emailError" aria-describedby="fp-email-msg" @input="emailError = ''" />
           </div>
           <p id="fp-email-msg" class="auth-field-msg" :class="{ show: emailError }">{{ emailError }}</p>

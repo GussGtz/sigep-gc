@@ -10,8 +10,7 @@
           </svg>
         </button>
         <div class="flex items-center gap-2">
-          <img src="/icons/icon-square.svg" class="w-7 h-7 rounded-lg flex-shrink-0 object-contain" alt="Glass Caribe"/>
-          <span class="font-bold text-white text-sm hidden sm:block tracking-wide">Glass Caribe</span>
+          <BrandLogo :size="28" tone="dark" />
         </div>
         <span v-if="title" class="text-slate-400 text-sm truncate hidden md:block">/ {{ title }}</span>
       </div>
@@ -59,6 +58,7 @@
 </template>
 
 <script setup>
+import BrandLogo from './BrandLogo.vue'
 import { LogOut, ChevronDown } from 'lucide-vue-next'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'

@@ -8,8 +8,7 @@
     </button>
 
     <div class="flex items-center gap-2 flex-1">
-      <img src="/icons/icon-square.svg" class="w-7 h-7 rounded-lg flex-shrink-0 object-contain" alt="Glass Caribe"/>
-      <span class="font-bold text-gray-900 text-sm tracking-wide">Glass Caribe</span>
+      <BrandLogo :size="30" />
     </div>
 
     <!-- Mobile Chat — oculto en mobile, el bottom nav lo reemplaza -->
@@ -68,10 +67,8 @@
         <aside class="absolute left-0 top-0 bottom-0 w-64 bg-white shadow-modal flex flex-col"
           @click.stop>
           <div class="px-5 pt-6 pb-4 border-b border-black/[0.05]">
-            <div class="flex items-center gap-3">
-              <img src="/icons/icon-square.svg" class="w-9 h-9 rounded-xl flex-shrink-0 object-contain" alt="Glass Caribe"/>
-              <p class="font-bold text-gray-900 text-base tracking-wide">Glass Caribe</p>
-            </div>
+            <BrandLogo :size="38" />
+            <p class="mt-2.5 text-[10px] font-semibold text-gray-400 uppercase tracking-[0.16em]">ERP · Industria del vidrio</p>
           </div>
           <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
             <router-link v-for="tab in navTabs" :key="tab.to" :to="tab.to"
@@ -194,10 +191,8 @@
 
     <!-- Logo -->
     <div class="px-5 pt-6 pb-5 border-b border-black/[0.05]">
-      <div class="flex items-center gap-3">
-        <img src="/icons/icon-square.svg" class="w-9 h-9 rounded-xl flex-shrink-0 object-contain" alt="Glass Caribe"/>
-        <p class="font-bold text-gray-900 text-base tracking-wide">Glass Caribe</p>
-      </div>
+      <BrandLogo :size="38" />
+      <p class="mt-2.5 text-[10px] font-semibold text-gray-400 uppercase tracking-[0.16em]">ERP · Industria del vidrio</p>
     </div>
 
     <!-- Nav links -->
@@ -336,6 +331,7 @@
 </template>
 
 <script setup>
+import BrandLogo from '../shared/BrandLogo.vue'
 import { ref, computed, onMounted, onUnmounted, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore }          from '../../stores/auth.js'

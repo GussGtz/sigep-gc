@@ -184,7 +184,7 @@ router.post('/importar', verifyToken, isAdmin, async (req, res) => {
       for (const u of usuarios) {
         const url = u.role_id === 3 ? '/conductor' : '/admin/pedidos';
         global.sendPushToUser(u.id, {
-          title: 'Glass Caribe',
+          title: 'Tarseo',
           body: `${resultado.creados} pedido(s) importados desde Excel por ${userName}`,
           url
         });

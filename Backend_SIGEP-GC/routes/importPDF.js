@@ -1,7 +1,7 @@
 /**
  * POST /api/pedidos/importar-pdf
  *
- * Parser de PDFs formato AW_PEDIDO / Glass Caribe.
+ * Parser de PDFs de pedidos (formato AW_PEDIDO).
  *
  * Arquitectura modular con múltiples estrategias de extracción y fallbacks:
  *   1. normalize   – limpieza y normalización del texto crudo
@@ -504,7 +504,7 @@ router.post('/', verifyToken, isAdmin, upload.single('pdf'), async (req, res) =>
     if (!parsed.posiciones.length) {
       return res.status(422).json({
         success: false,
-        message: 'No se encontraron posiciones en el PDF. Verifica que sea un pedido Glass Caribe válido.',
+        message: 'No se encontraron posiciones en el PDF. Verifica que sea un pedido válido en formato AW_PEDIDO.',
         warnings: parsed.warnings,
         // Muestra el texto crudo (limitado) para diagnóstico desde el frontend si se necesita
         debug: result.text.slice(0, 4000),

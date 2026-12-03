@@ -185,14 +185,14 @@ router.post('/forgot-password', checkRecaptcha, async (req, res) => {
               'api-key': process.env.BREVO_API_KEY,
             },
             body: JSON.stringify({
-              sender:  { name: 'Glass Caribe', email: process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER },
+              sender:  { name: 'Tarseo', email: process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER },
               to:      [{ email: emailNorm }],
-              subject: 'Restablecer contraseña — Glass Caribe',
+              subject: 'Restablecer tu contraseña — Tarseo',
               htmlContent: `
                 <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;background:#f8f8f6;">
                   <div style="background:#fff;border-radius:16px;padding:32px;border:1px solid #e5e7eb;">
                     <div style="margin-bottom:24px;">
-                      <span style="font-size:20px;font-weight:900;color:#1B3A5C;letter-spacing:-0.5px;">Glass Caribe</span>
+                      <span style="font-size:20px;font-weight:900;color:#1B3A5C;letter-spacing:-0.5px;">Tarseo</span>
                     </div>
                     <h2 style="font-size:22px;font-weight:700;color:#111827;margin:0 0 8px;">Hola, ${nombre} 👋</h2>
                     <p style="color:#6b7280;font-size:14px;line-height:1.6;margin:0 0 24px;">
@@ -208,7 +208,7 @@ router.post('/forgot-password', checkRecaptcha, async (req, res) => {
                       <span style="word-break:break-all;color:#d1d5db;">${link}</span>
                     </p>
                   </div>
-                  <p style="text-align:center;color:#d1d5db;font-size:11px;margin-top:16px;">Glass Caribe © ${new Date().getFullYear()}</p>
+                  <p style="text-align:center;color:#d1d5db;font-size:11px;margin-top:16px;">Tarseo · ERP para la industria del vidrio © ${new Date().getFullYear()}</p>
                 </div>
               `,
             }),

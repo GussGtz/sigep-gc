@@ -1,5 +1,5 @@
 {
-  "name": "sigep-gc",
+  "name": "tarseo",
   "private": true,
   "engines": { "node": ">=18" },
   "scripts": {

@@ -14,19 +14,19 @@
       "port": 5180
     },
     {
-      "name": "Backend SIGEP-GC",
+      "name": "Backend (Windows)",
       "runtimeExecutable": "C:/nvm4w/nodejs/node.exe",
       "runtimeArgs": ["Backend_SIGEP-GC/node_modules/nodemon/bin/nodemon.js", "Backend_SIGEP-GC/server.js"],
       "port": 3000
     },
     {
-      "name": "Glass Caribe Vue App",
+      "name": "Vue App (Windows)",
       "runtimeExecutable": "C:/nvm4w/nodejs/node.exe",
       "runtimeArgs": ["vue-app/node_modules/vite/bin/vite.js", "--config", "vue-app/vite.config.js", "--host", "0.0.0.0"],
       "port": 5173
     },
     {
-      "name": "Frontend SIGEP-GC (legacy)",
+      "name": "Frontend legacy (Windows)",
       "runtimeExecutable": "C:/nvm4w/nodejs/node.exe",
       "runtimeArgs": ["Backend_SIGEP-GC/node_modules/serve/build/main.js", "Frondend_SIGEP-GC-main", "-p", "5500", "--no-clipboard"],
       "port": 5500

@@ -319,8 +319,8 @@ export const useGpsStore = defineStore('gps', () => {
     try {
       _nativeWatcherId = await BackgroundGeolocation.addWatcher(
         {
-          backgroundMessage:  'Glass Caribe — GPS activo',
-          backgroundTitle:    'Glass Caribe',
+          backgroundMessage:  'Tarseo — GPS activo',
+          backgroundTitle:    'Tarseo',
           requestPermissions: true,
           stale:              false,
           distanceFilter:     8       // metros mínimos entre actualizaciones

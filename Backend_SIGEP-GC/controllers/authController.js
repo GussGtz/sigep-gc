@@ -105,7 +105,7 @@ const register = async (req, res) => {
         );
         for (const a of admins) {
           global.sendPushToUser?.(a.id, {
-            title: 'Glass Caribe — Nuevo registro',
+            title: 'Tarseo — Nuevo registro',
             body:  `${nombre} solicita acceso (${deptLabel})`,
             url:   '/admin/usuarios',
             tag:   'nuevo-registro'

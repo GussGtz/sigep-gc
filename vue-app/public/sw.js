@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   Glass Caribe — Service Worker v7
+   Tarseo — Service Worker v7
 
    Capas de background GPS (de mayor a menor prioridad):
      1. fetch '/sw-ping'        → ping cada 15 s desde el tab activo
@@ -12,7 +12,7 @@
                                   la notif pinga a los clientes
    ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'glass-caribe-sw-v7'
+const CACHE_NAME = 'tarseo-sw-v8'
 
 // ── Estado interno: ¿está el GPS del conductor activo? ─────────────────────
 // Se sincroniza con GPS_START / GPS_STOP desde la página.
@@ -59,12 +59,12 @@ self.addEventListener('push', e => {
   let data = {}
   try { data = e.data?.json() ?? {} } catch {}
 
-  const title   = data.title || 'Glass Caribe'
+  const title   = data.title || 'Tarseo'
   const options = {
     body:     data.body  || '',
     icon:     '/icons/icon-192.png',
     badge:    '/icons/icon-192.png',
-    tag:      data.tag   || 'glass-caribe-notif',
+    tag:      data.tag   || 'tarseo-notif',
     renotify: true,
     vibrate:  [200, 100, 200],
     data:     { url: data.url || '/' }

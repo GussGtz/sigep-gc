@@ -6,9 +6,9 @@
         class="fixed bottom-4 left-4 right-4 max-w-sm mx-auto z-[300]
                bg-white rounded-2xl shadow-modal border border-gray-100
                flex items-center gap-3 px-4 py-3.5">
-        <img src="/icons/icon-square.svg" class="w-10 h-10 rounded-xl flex-shrink-0 object-contain" alt="Glass Caribe"/>
+        <img src="/icons/icon-192.png" class="w-10 h-10 rounded-xl flex-shrink-0 object-contain ring-1 ring-black/5" alt=""/>
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-semibold text-gray-900 leading-tight">Instalar Glass Caribe</p>
+          <p class="text-sm font-semibold text-gray-900 leading-tight">Instalar Tarseo</p>
           <p class="text-xs text-gray-500 mt-0.5">Acceso rápido desde tu pantalla de inicio</p>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
@@ -31,8 +31,8 @@
                bg-white rounded-2xl shadow-modal border border-gray-100 px-4 py-3.5">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2.5">
-            <img src="/icons/icon-square.svg" class="w-8 h-8 rounded-xl flex-shrink-0 object-contain" alt="Glass Caribe"/>
-            <p class="text-sm font-semibold text-gray-900">Instalar Glass Caribe</p>
+            <img src="/icons/icon-192.png" class="w-8 h-8 rounded-xl flex-shrink-0 object-contain ring-1 ring-black/5" alt=""/>
+            <p class="text-sm font-semibold text-gray-900">Instalar Tarseo</p>
           </div>
           <button @click="dismiss"
             class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400

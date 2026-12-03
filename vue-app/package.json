@@ -1,7 +1,7 @@
 {
-  "name": "glass-caribe",
+  "name": "tarseo-web",
   "version": "1.0.0",
-  "description": "Glass Caribe — Sistema de Gestión de Pedidos",
+  "description": "Tarseo — ERP para la industria del vidrio",
   "type": "module",
   "scripts": {
     "dev": "vite",

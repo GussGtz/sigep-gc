@@ -1,7 +1,7 @@
 {
-  "name": "backend_pedidos_glasscaribe",
+  "name": "tarseo-api",
   "version": "1.0.0",
-  "description": "Backend del sistema de gestión de pedidos GlassCaribe",
+  "description": "Tarseo — API del ERP para la industria del vidrio",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

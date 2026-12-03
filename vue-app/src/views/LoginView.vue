@@ -1,9 +1,9 @@
 <template>
   <AuthLayout
-    eyebrow="SIGEP · Sistema de gestión de pedidos"
+    eyebrow="Tarseo · ERP para la industria del vidrio"
     title="Cada pieza de vidrio,"
     accent="del corte a la entrega."
-    description="Pedidos, producción, inventario y rutas de entrega en un solo lugar, con seguimiento en tiempo real para cada área."
+    description="Pedidos, producción, inventario y logística de entrega en una sola plataforma, con información en tiempo real para cada área de tu empresa."
   >
     <!-- Encabezado -->
     <header class="mb-8">
@@ -25,7 +25,7 @@
             type="email"
             inputmode="email"
             class="auth-input"
-            placeholder="usuario@glasscaribe.com"
+            placeholder="usuario@empresa.com"
             autocomplete="username"
             :aria-invalid="emailInvalid"
             aria-describedby="login-email-msg"
@@ -102,7 +102,7 @@
     <!-- Solicitar acceso -->
     <div class="auth-reveal mt-8 pt-6 border-t border-ink-100 text-center" style="--d: 500ms">
       <p class="text-sm text-ink-400">
-        ¿Eres nuevo en Glass Caribe?
+        ¿Aún no tienes cuenta?
         <router-link to="/register" class="auth-link">Solicita acceso</router-link>
       </p>
     </div>

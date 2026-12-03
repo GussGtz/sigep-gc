@@ -11,7 +11,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Glass Caribe blue — primary accent
+        // Azul principal de Tarseo — acento primario
         steel: {
           50:  '#EBF5FB',
           100: '#C6E3F3',

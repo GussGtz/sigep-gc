@@ -288,7 +288,7 @@ if (process.env.NODE_ENV !== 'production') {
   app.get('/', (_req, res) => {
     res.json({
       success: true,
-      message: '✅ Backend SIGEP-GC activo y funcionando 🚀',
+      message: '✅ Tarseo API activa y funcionando 🚀',
       version: '2.0.0'
     });
   });
@@ -317,7 +317,7 @@ app.use('/api/tipos-vidrio',   require('./routes/tiposVidrio'));
 app.get('/downloads/glass-caribe.apk', (req, res) => {
   const apkPath = path.join(__dirname, 'public', 'glass-caribe.apk');
   res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-  res.setHeader('Content-Disposition', 'attachment; filename="glass-caribe.apk"');
+  res.setHeader('Content-Disposition', 'attachment; filename="tarseo.apk"');
   res.sendFile(apkPath, { root: '/' }, (err) => {
     if (err && !res.headersSent) {
       console.error('[APK] No se pudo servir el APK:', err.message);
@@ -489,7 +489,7 @@ wss.on('connection', (ws, req) => {
 // ═══════════════════════════════════════
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`🚀 Servidor SIGEP-GC corriendo en puerto ${PORT}`);
+  console.log(`🚀 Tarseo API corriendo en puerto ${PORT}`);
   console.log(`📡 WebSocket activo en ws://localhost:${PORT}/ws`);
 
   // ── Keepalive: evita que Render free-tier duerma el servidor ────────────

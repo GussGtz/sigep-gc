@@ -4,8 +4,7 @@
     <!-- ── Mobile Top Bar ── -->
     <header class="fixed top-0 inset-x-0 z-40 h-14 bg-white border-b border-black/[0.06] flex items-center px-4 gap-3 shadow-soft">
       <div class="flex items-center gap-2.5 flex-1">
-        <img src="/icons/icon-square.svg" class="w-7 h-7 rounded-lg object-contain" alt="Glass Caribe"/>
-        <span class="font-bold text-gray-900 text-sm tracking-wide">Glass Caribe</span>
+        <BrandLogo :size="30" />
       </div>
       <!-- GPS status pill -->
       <div v-if="gpsStore.isTracking"
@@ -187,7 +186,7 @@
               La app nativa mantiene el GPS activo aunque cierres el navegador o apagues la pantalla.
             </p>
             <a href="https://github.com/GussGtz/sigep-gc/releases/download/v1.0.0/glass-caribe.apk"
-              download="glass-caribe.apk"
+              download="tarseo.apk"
               class="inline-flex items-center gap-1.5 mt-2.5 px-3.5 py-1.5 bg-[#0D89CB] text-white text-xs font-semibold rounded-xl hover:bg-[#00659C] transition-colors shadow-sm">
               <Download class="w-3.5 h-3.5" :stroke-width="2" />
               Descargar APK
@@ -331,6 +330,7 @@
 </template>
 
 <script setup>
+import BrandLogo from '../../components/shared/BrandLogo.vue'
 import { MessageCircle, Lock, Smartphone, LogOut, Download, X, Bell, AlertTriangle, CheckCheck } from 'lucide-vue-next'
 import { ref, computed, onMounted, onUnmounted, inject } from 'vue'
 import { Capacitor } from '@capacitor/core'

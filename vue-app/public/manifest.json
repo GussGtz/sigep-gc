@@ -1,7 +1,7 @@
 {
-  "name": "Glass Caribe",
-  "short_name": "Glass Caribe",
-  "description": "Sistema de Gestión de Pedidos — Glass Caribe",
+  "name": "Tarseo — ERP para la industria del vidrio",
+  "short_name": "Tarseo",
+  "description": "ERP para la industria del vidrio: pedidos, producción, inventario y entregas.",
   "theme_color": "#0D89CB",
   "background_color": "#FFFFFF",
   "display": "standalone",

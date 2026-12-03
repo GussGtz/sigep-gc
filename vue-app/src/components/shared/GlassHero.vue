@@ -1,6 +1,6 @@
 <template>
   <!--
-    Fondo de marca Glass Caribe: fachada de vidrio con reflejo del cielo,
+    Fondo de las pantallas de acceso: fachada de vidrio con reflejo del cielo,
     acercamiento lento, destello que cruza el vidrio y degradado para
     asegurar la legibilidad del texto.
   -->

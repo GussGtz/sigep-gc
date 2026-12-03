@@ -6,10 +6,8 @@
       <GlassHero />
 
       <!-- Marca -->
-      <router-link to="/login" aria-label="Glass Caribe — inicio" class="relative z-10 auth-reveal self-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" style="--d: 0ms">
-        <div class="logo-tile lg-tile">
-          <img src="/icons/glass-caribe.svg" class="h-14 w-auto" alt="Glass Caribe" />
-        </div>
+      <router-link to="/login" class="relative z-10 auth-reveal self-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" style="--d: 0ms">
+        <BrandLogo :size="60" tone="dark" label="Tarseo — inicio" class="brand-on-photo" />
       </router-link>
 
       <!-- Mensaje principal -->
@@ -57,24 +55,22 @@
       <div class="lg:hidden relative h-40 sm:h-52 overflow-hidden text-white">
         <GlassHero compact />
         <div class="relative z-10 h-full flex flex-col justify-end p-6 sm:p-8">
-          <router-link to="/login" aria-label="Glass Caribe — inicio" class="auth-reveal self-start" style="--d: 0ms">
-            <div class="logo-tile md-tile">
-              <img src="/icons/glass-caribe.svg" class="h-11 w-auto" alt="Glass Caribe" />
-            </div>
+          <router-link to="/login" class="auth-reveal self-start" style="--d: 0ms">
+            <BrandLogo :size="48" tone="dark" label="Tarseo — inicio" class="brand-on-photo" />
           </router-link>
         </div>
       </div>
 
       <div class="flex-1 flex items-center justify-center px-6 py-10 sm:px-10 lg:px-16">
         <div class="w-full" :class="wide ? 'max-w-[440px]' : 'max-w-[400px]'">
-          <img src="/icons/glass-caribe.svg" class="hidden lg:block h-10 w-auto mb-8 auth-reveal" style="--d: 80ms" alt="Glass Caribe" />
+          <BrandLogo :size="44" class="!hidden lg:!inline-flex mb-8 auth-reveal" style="--d: 80ms" />
           <slot />
         </div>
       </div>
 
       <footer class="px-6 pb-6 flex items-center justify-center gap-1.5 text-[11px] text-ink-300">
         <ShieldCheck class="w-3.5 h-3.5" :stroke-width="2" />
-        Conexión segura · Glass Caribe S.A. de C.V. © {{ year }}
+        Conexión segura · Tarseo © {{ year }}
       </footer>
     </main>
   </div>
@@ -82,6 +78,7 @@
 
 <script setup>
 import GlassHero from './GlassHero.vue'
+import BrandLogo from './BrandLogo.vue'
 import { MapPin, ShieldCheck } from 'lucide-vue-next'
 import '../../assets/auth.css'
 
@@ -98,17 +95,8 @@ const year      = new Date().getFullYear()
 </script>
 
 <style scoped>
-.logo-tile {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  padding: 0 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .95);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, .25), inset 0 0 0 1px rgba(255, 255, 255, .6);
-}
-.logo-tile.lg-tile { height: 80px; padding: 0 18px; border-radius: 18px; }
-.logo-tile.md-tile { height: 60px; padding: 0 14px; border-radius: 14px; }
+/* Sombra suave para que el logo se despegue de la foto */
+.brand-on-photo { filter: drop-shadow(0 4px 14px rgba(2, 14, 34, .45)); }
 .headline-accent {
   background: linear-gradient(90deg, #9DD0EC 0%, #e7f6ff 50%, #6EBCE3 100%);
   background-size: 200% 100%;

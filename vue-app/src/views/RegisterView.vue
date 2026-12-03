@@ -1,8 +1,8 @@
 <template>
   <AuthLayout
     eyebrow="Solicitud de acceso"
-    title="Únete al equipo"
-    accent="de Glass Caribe."
+    title="Únete a tu equipo"
+    accent="en Tarseo."
     description="Crea tu cuenta para colaborar en pedidos, producción y entregas desde tu área de trabajo."
     :points="points"
     wide
@@ -52,7 +52,7 @@
           <div class="auth-field" :class="{ invalid: errors.email }">
             <Mail class="auth-field-icon" :stroke-width="1.8" />
             <input id="reg-email" v-model.trim="form.email" type="email" inputmode="email" class="auth-input"
-              placeholder="usuario@glasscaribe.com" autocomplete="email" :aria-invalid="!!errors.email"
+              placeholder="usuario@empresa.com" autocomplete="email" :aria-invalid="!!errors.email"
               aria-describedby="reg-email-msg" @input="errors.email = ''" @blur="validateEmail" />
           </div>
           <p id="reg-email-msg" class="auth-field-msg" :class="{ show: errors.email }">{{ errors.email }}</p>

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId:   'com.glasscaribe.conductor',
-  appName: 'Glass Caribe',
+  appName: 'Tarseo',
   webDir:  'dist',
 
   android: {
@@ -20,8 +20,8 @@ const config: CapacitorConfig = {
 
     // Configuración del plugin de GPS nativo en background
     BackgroundGeolocation: {
-      backgroundMessage:  'Glass Caribe está usando tu ubicación para el seguimiento de entregas',
-      backgroundTitle:    'Glass Caribe — GPS activo',
+      backgroundMessage:  'Tarseo está usando tu ubicación para el seguimiento de entregas',
+      backgroundTitle:    'Tarseo — GPS activo',
       requestPermissions: true
     }
   }

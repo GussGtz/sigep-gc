@@ -127,7 +127,7 @@ router.post('/movimiento', verifyToken, isAdmin, async (req, res) => {
             );
             for (const admin of admins) {
               global.sendPushToUser(admin.id, {
-                title: 'Glass Caribe — Stock Bajo',
+                title: 'Tarseo — Stock bajo',
                 body:  `${nombreMat}: ${stockActual} m² disponible`,
                 url:   '/admin/inventario'
               });
