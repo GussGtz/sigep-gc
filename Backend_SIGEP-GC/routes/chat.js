@@ -54,6 +54,14 @@ function urlFirmada(id, variante = 'o') {
 function formatearMensaje(row) {
   const m = { ...row }
   m.tipo = m.tipo || 'texto'
+  m.eliminado = !!m.eliminado
+  if (m.eliminado) {
+    m.mensaje = ''
+    m.archivo = null
+    delete m.archivo_id
+    delete m.meta
+    return m
+  }
   if (m.archivo_id) {
     const meta = m.meta || {}
     m.archivo = {
@@ -78,7 +86,8 @@ function formatearMensaje(row) {
 const ETIQUETA_TIPO = {
   imagen: '📷 Foto', gif: '🎞️ GIF', video: '🎥 Video', audio: '🎵 Audio', documento: '📄 Documento',
 }
-function resumenMensaje(tipo, texto, meta = {}) {
+function resumenMensaje(tipo, texto, meta = {}, eliminado = false) {
+  if (eliminado) return '🚫 Se eliminó este mensaje'
   if (!tipo || tipo === 'texto') return texto
   if (tipo === 'audio' && meta.nota_voz) return '🎤 Nota de voz'
   const base = ETIQUETA_TIPO[tipo] || 'Archivo'
@@ -102,20 +111,23 @@ router.get('/contactos', verifyToken, async (req, res) => {
         last_msg.tipo                 AS ultimo_tipo,
         last_msg.meta                 AS ultimo_meta,
         last_msg.de_usuario_id        AS ultimo_de,
+        last_msg.eliminado            AS ultimo_eliminado,
         last_msg.created_at           AS ultimo_at
       FROM usuarios u
       LEFT JOIN (
         SELECT de_usuario_id, COUNT(*) AS cnt
         FROM mensajes_directos
-        WHERE para_usuario_id = $1 AND leido = FALSE
+        WHERE para_usuario_id = $1 AND leido = FALSE AND eliminado = FALSE
+          AND NOT EXISTS (SELECT 1 FROM chat_ocultos o WHERE o.usuario_id = $1 AND o.mensaje_id = mensajes_directos.id)
         GROUP BY de_usuario_id
       ) unread ON unread.de_usuario_id = u.id
       LEFT JOIN LATERAL (
-        SELECT mensaje, tipo, meta, de_usuario_id, created_at
-        FROM mensajes_directos
-        WHERE (de_usuario_id = u.id   AND para_usuario_id = $1)
-           OR (de_usuario_id = $1 AND para_usuario_id = u.id)
-        ORDER BY created_at DESC
+        SELECT md.mensaje, md.tipo, md.meta, md.de_usuario_id, md.created_at, md.eliminado
+        FROM mensajes_directos md
+        WHERE ((md.de_usuario_id = u.id AND md.para_usuario_id = $1)
+            OR (md.de_usuario_id = $1   AND md.para_usuario_id = u.id))
+          AND NOT EXISTS (SELECT 1 FROM chat_ocultos o WHERE o.usuario_id = $1 AND o.mensaje_id = md.id)
+        ORDER BY md.created_at DESC
         LIMIT 1
       ) last_msg ON TRUE
       WHERE u.id <> $1 AND u.activo IS NOT FALSE
@@ -123,11 +135,11 @@ router.get('/contactos', verifyToken, async (req, res) => {
     `, [req.user.id])
 
     res.json(rows.map(r => {
-      const { ultimo_texto, ultimo_tipo, ultimo_meta, ...rest } = r
+      const { ultimo_texto, ultimo_tipo, ultimo_meta, ultimo_eliminado, ...rest } = r
       return {
         ...rest,
         ultimo_tipo:    ultimo_tipo || (r.ultimo_at ? 'texto' : null),
-        ultimo_mensaje: r.ultimo_at ? resumenMensaje(ultimo_tipo, ultimo_texto, ultimo_meta || {}) : null,
+        ultimo_mensaje: r.ultimo_at ? resumenMensaje(ultimo_tipo, ultimo_texto, ultimo_meta || {}, ultimo_eliminado) : null,
       }
     }))
   } catch (err) {
@@ -147,12 +159,13 @@ router.get('/conversacion/:userId', verifyToken, async (req, res) => {
       SELECT * FROM (
         SELECT
           m.id, m.de_usuario_id, m.para_usuario_id, m.mensaje, m.leido, m.created_at,
-          m.tipo, m.archivo_id, m.meta,
+          m.tipo, m.archivo_id, m.meta, m.eliminado,
           u.nombre AS de_nombre, u.role_id AS de_role_id
         FROM mensajes_directos m
         JOIN usuarios u ON u.id = m.de_usuario_id
-        WHERE (m.de_usuario_id = $1 AND m.para_usuario_id = $2)
-           OR (m.de_usuario_id = $2 AND m.para_usuario_id = $1)
+        WHERE ((m.de_usuario_id = $1 AND m.para_usuario_id = $2)
+            OR (m.de_usuario_id = $2 AND m.para_usuario_id = $1))
+          AND NOT EXISTS (SELECT 1 FROM chat_ocultos o WHERE o.usuario_id = $1 AND o.mensaje_id = m.id)
         ORDER BY m.created_at DESC
         LIMIT 300
       ) t
@@ -189,6 +202,8 @@ router.get('/media/:userId', verifyToken, async (req, res) => {
       WHERE ((m.de_usuario_id = $1 AND m.para_usuario_id = $2)
           OR (m.de_usuario_id = $2 AND m.para_usuario_id = $1))
         AND ${condicion}
+        AND m.eliminado = FALSE
+        AND NOT EXISTS (SELECT 1 FROM chat_ocultos o WHERE o.usuario_id = $1 AND o.mensaje_id = m.id)
         AND (m.tipo = 'texto' OR m.archivo_id IS NOT NULL OR $3 = 'enlaces')
       ORDER BY m.created_at DESC
       LIMIT 500
@@ -346,6 +361,66 @@ router.get('/archivo/:id', async (req, res) => {
   }
 })
 
+// ─── DELETE /api/chat/mensaje/:id?para=todos|mi ──────────────────────────────
+//  · para=todos → solo el autor y dentro del primer minuto (como WhatsApp).
+//                 Ambos ven "Se eliminó este mensaje" y se borra el archivo.
+//  · para=mi    → cualquier participante, en cualquier momento; solo se oculta
+//                 en su propia vista.
+const VENTANA_ELIMINAR_SEG = 60
+const MARGEN_RED_SEG       = 5   // tolerancia por latencia de red
+
+router.delete('/mensaje/:id', verifyToken, async (req, res) => {
+  const id   = parseInt(req.params.id)
+  const para = req.query.para === 'todos' ? 'todos' : 'mi'
+  if (isNaN(id)) return res.status(400).json({ message: 'Mensaje inválido' })
+
+  try {
+    const { rows } = await pool.query(`
+      SELECT id, de_usuario_id, para_usuario_id, archivo_id, eliminado,
+             EXTRACT(EPOCH FROM (NOW() - created_at)) AS edad_seg
+      FROM mensajes_directos WHERE id = $1
+    `, [id])
+    const m = rows[0]
+    if (!m || (m.de_usuario_id !== req.user.id && m.para_usuario_id !== req.user.id)) {
+      return res.status(404).json({ message: 'El mensaje no existe.' })
+    }
+
+    if (para === 'mi') {
+      await pool.query(
+        `INSERT INTO chat_ocultos (usuario_id, mensaje_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+        [req.user.id, id])
+      await purgarOcultosPorAmbos('m.id = $1', [id])
+      // Sincroniza los demás dispositivos del mismo usuario
+      global.sendToUser?.(req.user.id, { type: 'chat_hidden', id })
+      return res.json({ ok: true, para })
+    }
+
+    // ── Eliminar para todos ──
+    if (m.de_usuario_id !== req.user.id) {
+      return res.status(403).json({ message: 'Solo puedes eliminar para todos tus propios mensajes.' })
+    }
+    if (m.eliminado) return res.json({ ok: true, para })
+    if (Number(m.edad_seg) > VENTANA_ELIMINAR_SEG + MARGEN_RED_SEG) {
+      return res.status(409).json({ message: 'Ya pasó el minuto para eliminar este mensaje para todos. Puedes eliminarlo solo para ti.' })
+    }
+
+    await pool.query(`
+      UPDATE mensajes_directos
+      SET eliminado = TRUE, eliminado_at = NOW(), mensaje = '', archivo_id = NULL, meta = NULL
+      WHERE id = $1
+    `, [id])
+    if (m.archivo_id) await limpiarArchivosHuerfanos([m.archivo_id])
+
+    const evento = { type: 'chat_deleted', id, de_usuario_id: m.de_usuario_id, para_usuario_id: m.para_usuario_id }
+    global.sendToUser?.(m.para_usuario_id, evento)
+    global.sendToUser?.(m.de_usuario_id, evento)
+    res.json({ ok: true, para })
+  } catch (err) {
+    console.error('[ERROR delete chat/mensaje]', err.message)
+    res.status(500).json({ message: 'No se pudo eliminar el mensaje.' })
+  }
+})
+
 // ─── PATCH /api/chat/leer/:userId ────────────────────────────────────────────
 // Marca como leídos los mensajes recibidos de userId y avisa al emisor
 router.patch('/leer/:userId', verifyToken, async (req, res) => {
@@ -379,43 +454,58 @@ async function limpiarArchivosHuerfanos(ids) {
   `, [lista])
 }
 
+// Borra definitivamente los mensajes que ya eliminaron AMBOS participantes
+// (o que fueron eliminados para todos y luego ocultados), junto con sus archivos.
+async function purgarOcultosPorAmbos(filtroSql, params) {
+  const { rows } = await pool.query(`
+    DELETE FROM mensajes_directos m
+    WHERE ${filtroSql}
+      AND EXISTS (SELECT 1 FROM chat_ocultos o WHERE o.mensaje_id = m.id AND o.usuario_id = m.de_usuario_id)
+      AND EXISTS (SELECT 1 FROM chat_ocultos o WHERE o.mensaje_id = m.id AND o.usuario_id = m.para_usuario_id)
+    RETURNING archivo_id
+  `, params)
+  await limpiarArchivosHuerfanos(rows.map(r => r.archivo_id))
+}
+
 // ─── DELETE /api/chat/conversacion/:userId ───────────────────────────────────
-// Elimina todos los mensajes (y sus archivos) entre el usuario actual y userId
+// "Vaciar chat": oculta todos los mensajes SOLO para el usuario actual
+// (la otra persona conserva su historial, como en WhatsApp)
 router.delete('/conversacion/:userId', verifyToken, async (req, res) => {
   const otroId = parseInt(req.params.userId)
   if (isNaN(otroId)) return res.status(400).json({ message: 'userId inválido' })
 
+  const par = `((m.de_usuario_id = $1 AND m.para_usuario_id = $2) OR (m.de_usuario_id = $2 AND m.para_usuario_id = $1))`
   try {
-    const { rows, rowCount } = await pool.query(`
-      DELETE FROM mensajes_directos
-      WHERE (de_usuario_id = $1 AND para_usuario_id = $2)
-         OR (de_usuario_id = $2 AND para_usuario_id = $1)
-      RETURNING archivo_id
+    const { rowCount } = await pool.query(`
+      INSERT INTO chat_ocultos (usuario_id, mensaje_id)
+      SELECT $1, m.id FROM mensajes_directos m WHERE ${par}
+      ON CONFLICT DO NOTHING
     `, [req.user.id, otroId])
-    await limpiarArchivosHuerfanos(rows.map(r => r.archivo_id))
+    await purgarOcultosPorAmbos(par, [req.user.id, otroId])
 
-    res.json({ message: `Conversación eliminada: ${rowCount} mensaje(s)` })
+    res.json({ message: `Chat vaciado: ${rowCount} mensaje(s)` })
   } catch (err) {
     console.error('[ERROR delete chat/conversacion]', err.message)
-    res.status(500).json({ message: 'Error al eliminar conversación' })
+    res.status(500).json({ message: 'Error al vaciar el chat' })
   }
 })
 
 // ─── DELETE /api/chat/todas ──────────────────────────────────────────────────
-// Elimina todos los mensajes (y sus archivos) enviados o recibidos por el usuario
+// Vacía todos los chats del usuario actual (solo en su vista)
 router.delete('/todas', verifyToken, async (req, res) => {
+  const propios = `(m.de_usuario_id = $1 OR m.para_usuario_id = $1)`
   try {
-    const { rows, rowCount } = await pool.query(`
-      DELETE FROM mensajes_directos
-      WHERE de_usuario_id = $1 OR para_usuario_id = $1
-      RETURNING archivo_id
+    const { rowCount } = await pool.query(`
+      INSERT INTO chat_ocultos (usuario_id, mensaje_id)
+      SELECT $1, m.id FROM mensajes_directos m WHERE ${propios}
+      ON CONFLICT DO NOTHING
     `, [req.user.id])
-    await limpiarArchivosHuerfanos(rows.map(r => r.archivo_id))
+    await purgarOcultosPorAmbos(propios, [req.user.id])
 
-    res.json({ message: `Historial eliminado: ${rowCount} mensaje(s)` })
+    res.json({ message: `Historial vaciado: ${rowCount} mensaje(s)` })
   } catch (err) {
     console.error('[ERROR delete chat/todas]', err.message)
-    res.status(500).json({ message: 'Error al eliminar chats' })
+    res.status(500).json({ message: 'Error al vaciar los chats' })
   }
 })
 

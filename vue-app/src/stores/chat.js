@@ -191,6 +191,81 @@ export const useChatStore = defineStore('chat', () => {
     if (m._localThumb) URL.revokeObjectURL(m._localThumb)
   }
 
+  // ── Eliminar mensajes ─────────────────────────────────────────────────────
+  // para = 'todos' (solo autor, primer minuto) | 'mi' (solo en mi vista)
+  const VENTANA_ELIMINAR_MS = 60 * 1000
+
+  function puedeEliminarParaTodos(msg, ahora = Date.now()) {
+    const auth = useAuthStore()
+    return !!msg?.id && !msg._estado && !msg.eliminado && msg.de_usuario_id === auth.user?.id
+      && ahora - new Date(msg.created_at).getTime() < VENTANA_ELIMINAR_MS
+  }
+
+  function otroParticipante(msg) {
+    const auth = useAuthStore()
+    return msg.de_usuario_id === auth.user?.id ? msg.para_usuario_id : msg.de_usuario_id
+  }
+
+  function refrescarPreview(userId) {
+    const lista = conversaciones.value[userId] || []
+    const ultimo = lista.filter(m => !m._estado).at(-1)
+    const c = contactos.value.find(u => u.id === userId)
+    if (!c) return
+    if (ultimo) actualizarPreview(userId, ultimo)
+    else { c.ultimo_mensaje = null; c.ultimo_at = null; c.ultimo_tipo = null; c.ultimo_de = null }
+  }
+
+  function marcarEliminado(userId, id) {
+    const m = (conversaciones.value[userId] || []).find(x => x.id === id)
+    if (!m) return
+    m.eliminado = true
+    m.mensaje = ''
+    m.archivo = null
+    if (m._localUrl) { URL.revokeObjectURL(m._localUrl); m._localUrl = null }
+    if (m._localThumb) { URL.revokeObjectURL(m._localThumb); m._localThumb = null }
+  }
+
+  async function eliminarMensaje(userId, msg, para) {
+    const lista = conversaciones.value[userId] || []
+    const idx = lista.findIndex(m => m.id === msg.id)
+    if (idx === -1) return
+    const copia = { ...lista[idx] }
+
+    // Vista optimista
+    if (para === 'mi') lista.splice(idx, 1)
+    else marcarEliminado(userId, msg.id)
+    refrescarPreview(userId)
+
+    try {
+      await axios.delete(`${API}/chat/mensaje/${msg.id}`, { params: { para } })
+    } catch (err) {
+      // Revertir
+      const actual = conversaciones.value[userId] || []
+      const i = actual.findIndex(m => m.id === msg.id)
+      if (i === -1) actual.splice(Math.min(idx, actual.length), 0, copia)
+      else actual[i] = copia
+      refrescarPreview(userId)
+      throw new Error(err.response?.data?.message || 'No se pudo eliminar el mensaje.')
+    }
+  }
+
+  // WS: alguien eliminó un mensaje para todos
+  function recibirEliminado(evt) {
+    const otro = otroParticipante(evt)
+    marcarEliminado(otro, evt.id)
+    const c = contactos.value.find(u => u.id === otro)
+    if (conversaciones.value[otro]) refrescarPreview(otro)
+    else if (c) fetchContactos()
+  }
+
+  // WS: yo oculté un mensaje desde otro dispositivo
+  function recibirOculto(evt) {
+    for (const [userId, lista] of Object.entries(conversaciones.value)) {
+      const i = lista.findIndex(m => m.id === evt.id)
+      if (i !== -1) { lista.splice(i, 1); refrescarPreview(Number(userId)); return }
+    }
+  }
+
   // ── Multimedia, documentos y enlaces compartidos ──────────────────────────
   async function fetchMedia(userId, tipo) {
     const { data } = await axios.get(`${API}/chat/media/${userId}`, { params: { tipo } })
@@ -230,6 +305,10 @@ export const useChatStore = defineStore('chat', () => {
     recibirMensaje,
     confirmarEnviado,
     marcarLeidosPor,
+    puedeEliminarParaTodos,
+    eliminarMensaje,
+    recibirEliminado,
+    recibirOculto,
     enviarMensaje,
     enviarArchivo,
     reintentar,

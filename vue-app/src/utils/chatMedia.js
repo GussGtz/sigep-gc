@@ -200,6 +200,7 @@ export function soloEmojis(texto = '') {
 
 /** Texto corto para la lista de chats y notificaciones. */
 export function resumenMensaje(msg) {
+  if (msg?.eliminado) return '🚫 Se eliminó este mensaje'
   const tipo = msg?.tipo || 'texto'
   const texto = (msg?.mensaje || '').trim()
   if (tipo === 'texto') return texto

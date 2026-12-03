@@ -224,6 +224,16 @@ async function initDB() {
       `ALTER TABLE mensajes_directos ADD COLUMN IF NOT EXISTS meta       JSONB`,
       `CREATE INDEX IF NOT EXISTS idx_mensajes_par     ON mensajes_directos (de_usuario_id, para_usuario_id, created_at DESC)`,
       `CREATE INDEX IF NOT EXISTS idx_mensajes_archivo ON mensajes_directos (archivo_id) WHERE archivo_id IS NOT NULL`,
+      // "Eliminar para todos" (dentro del primer minuto)
+      `ALTER TABLE mensajes_directos ADD COLUMN IF NOT EXISTS eliminado    BOOLEAN NOT NULL DEFAULT FALSE`,
+      `ALTER TABLE mensajes_directos ADD COLUMN IF NOT EXISTS eliminado_at TIMESTAMP`,
+      // "Eliminar para mí": cada usuario oculta mensajes solo en su vista
+      `CREATE TABLE IF NOT EXISTS chat_ocultos (
+         usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+         mensaje_id  INTEGER NOT NULL REFERENCES mensajes_directos(id) ON DELETE CASCADE,
+         created_at  TIMESTAMP DEFAULT NOW(),
+         PRIMARY KEY (usuario_id, mensaje_id)
+       )`,
     ]) {
       await pool.query(sql);
     }

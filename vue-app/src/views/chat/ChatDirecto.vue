@@ -178,8 +178,12 @@
                   <div v-if="item.tipo === 'fecha'" class="sticky top-1 z-10 flex justify-center my-3">
                     <span class="date-pill">{{ item.label }}</span>
                   </div>
-                  <div v-else class="flex items-end gap-2"
-                    :class="[item.propio ? 'justify-end' : 'justify-start', item.inicioGrupo ? 'mt-2' : 'mt-0.5']">
+                  <div v-else class="msg-row flex items-end gap-2"
+                    :class="[item.propio ? 'justify-end' : 'justify-start', item.inicioGrupo ? 'mt-2' : 'mt-0.5',
+                             { 'is-selected': acciones?.msg === item.msg }]"
+                    @contextmenu="abrirAcciones(item.msg, $event, item.propio)"
+                    @touchstart.passive="lpInicio(item.msg, $event, item.propio)" @touchmove.passive="lpCancelar"
+                    @touchend="lpFin" @touchcancel="lpCancelar" @click.capture="tragarClick">
                     <span v-if="!item.propio" class="w-7 flex-shrink-0 hidden sm:block">
                       <span v-if="item.finGrupo" class="avatar w-7 h-7 text-[10px]"
                         :class="avatarColor(item.msg.de_role_id || contactoActivo.role_id)">
@@ -187,9 +191,16 @@
                       </span>
                     </span>
                     <div class="flex-1 min-w-0 flex flex-col" :class="item.propio ? 'items-end' : 'items-start'">
-                      <MessageBubble :msg="item.msg" :propio="item.propio" :fin-grupo="item.finGrupo"
-                        @open="abrirVisor" @retry="m => chat.reintentar(contactoActivo.id, m._cid)"
-                        @discard="m => chat.descartar(contactoActivo.id, m._cid)" />
+                      <div class="flex items-center gap-1 max-w-full" :class="item.propio ? 'flex-row-reverse' : ''">
+                        <MessageBubble :msg="item.msg" :propio="item.propio" :fin-grupo="item.finGrupo"
+                          @open="abrirVisor" @retry="m => chat.reintentar(contactoActivo.id, m._cid)"
+                          @discard="m => chat.descartar(contactoActivo.id, m._cid)" />
+                        <!-- Opciones (aparece al pasar el cursor) -->
+                        <button v-if="item.msg.id && !item.msg._estado" class="msg-more" aria-label="Opciones del mensaje"
+                          @click.stop="abrirAcciones(item.msg, $event, item.propio)">
+                          <ChevronDown class="w-4 h-4" :stroke-width="2.4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </template>
@@ -239,6 +250,12 @@
       </template>
     </section>
 
+    <!-- Acciones de un mensaje y confirmación de eliminar -->
+    <MessageMenu v-if="acciones" :msg="acciones.msg" :anchor="acciones.anchor" :sheet="acciones.sheet"
+      @close="acciones = null" @copy="copiarMensaje" @download="descargarMensaje" @delete="m => (porEliminar = m)" />
+    <DeleteMessageDialog v-if="porEliminar" :msg="porEliminar" :ocupado="eliminando"
+      @close="porEliminar = null" @confirm="confirmarEliminar" />
+
     <!-- Visor de fotos y videos -->
     <MediaViewer v-if="visor" :items="visor.items" :start="visor.index" @close="visor = null" />
 
@@ -258,9 +275,9 @@
             </div>
             <h3 class="font-bold text-ink-900 text-lg mb-1">Vaciar conversación</h3>
             <p class="text-sm text-ink-500 mb-6">
-              Se eliminarán todos los mensajes, fotos y archivos con
+              Se quitarán de tu vista todos los mensajes y archivos con
               <strong class="text-ink-800">{{ contactoActivo?.nombre }}</strong>.
-              Esta acción no se puede deshacer.
+              La otra persona conservará su historial.
             </p>
             <div class="flex gap-3">
               <button @click="showConfirmVaciarChat = false" class="btn-secondary flex-1 justify-center">Cancelar</button>
@@ -285,7 +302,7 @@
             </div>
             <h3 class="font-bold text-ink-900 text-lg mb-1">Vaciar todo el historial</h3>
             <p class="text-sm text-ink-500 mb-6">
-              Se eliminarán <strong class="text-ink-800">todos tus mensajes y archivos</strong> enviados y recibidos con todos los contactos. Esta acción no se puede deshacer.
+              Se quitarán de tu vista <strong class="text-ink-800">todas tus conversaciones</strong>. Las demás personas conservarán su historial. Esta acción no se puede deshacer.
             </p>
             <div class="flex gap-3">
               <button @click="showConfirmVaciarTodo = false" class="btn-secondary flex-1 justify-center">Cancelar</button>
@@ -320,6 +337,8 @@ import ChatComposer      from '../../components/chat/ChatComposer.vue'
 import AttachmentPreview from '../../components/chat/AttachmentPreview.vue'
 import MediaViewer       from '../../components/chat/MediaViewer.vue'
 import MediaPanel        from '../../components/chat/MediaPanel.vue'
+import MessageMenu       from '../../components/chat/MessageMenu.vue'
+import DeleteMessageDialog from '../../components/chat/DeleteMessageDialog.vue'
 
 const router  = useRouter()
 const auth    = useAuthStore()
@@ -553,10 +572,95 @@ function onDrop(e) {
   if (files.length) agregarArchivos(files)
 }
 
+// ── Acciones sobre un mensaje: copiar, descargar, eliminar ─────────────────
+const acciones    = ref(null)   // { msg, anchor, sheet }
+const porEliminar = ref(null)
+const eliminando  = ref(false)
+const esTactil    = window.matchMedia('(hover: none)').matches
+
+function abrirAcciones(msg, e, propio) {
+  if (!msg.id || msg._estado) return
+  e?.preventDefault?.()
+  if (esTactil || e?.type === 'touchstart') {
+    acciones.value = { msg, sheet: true }
+    return
+  }
+  // Ancla: el botón de opciones o el punto del clic derecho
+  let anchor
+  if (e?.type === 'contextmenu') {
+    anchor = { x: e.clientX, y: e.clientY, yTop: e.clientY, right: false }
+  } else {
+    const r = e.currentTarget.getBoundingClientRect()
+    anchor = { x: propio ? r.right : r.left, y: r.bottom, yTop: r.top, right: propio }
+  }
+  acciones.value = { msg, anchor, sheet: false }
+}
+
+// Mantener presionado (celular) → hoja de acciones
+let lpTimer = null, lpDisparado = false, lpPos = null
+function lpInicio(msg, e, propio) {
+  lpCancelar()
+  lpDisparado = false
+  lpPos = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+  lpTimer = setTimeout(() => {
+    lpDisparado = true
+    navigator.vibrate?.(12)
+    abrirAcciones(msg, { type: 'touchstart' }, propio)
+  }, 450)
+}
+function lpCancelar(e) {
+  if (e?.touches && lpPos) {
+    const t = e.touches[0]
+    if (Math.abs(t.clientX - lpPos.x) < 8 && Math.abs(t.clientY - lpPos.y) < 8) return
+  }
+  clearTimeout(lpTimer)
+  lpTimer = null
+}
+function lpFin() { clearTimeout(lpTimer); lpTimer = null }
+// Evita que la pulsación larga además abra la foto o el enlace
+function tragarClick(e) {
+  if (lpDisparado) { e.stopPropagation(); e.preventDefault(); lpDisparado = false }
+}
+
+async function copiarMensaje(msg) {
+  try {
+    await navigator.clipboard.writeText(msg.mensaje || '')
+    toast.add({ type: 'success', message: 'Texto copiado' })
+  } catch {
+    toast.add({ type: 'error', message: 'No se pudo copiar' })
+  }
+}
+function descargarMensaje(msg) {
+  const u = msg.archivo?.url
+  if (!u) return
+  const a = document.createElement('a')
+  a.href = u.startsWith('blob:') ? u : `${u}${u.includes('?') ? '&' : '?'}dl=1`
+  a.download = msg.archivo?.nombre || ''
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
+async function confirmarEliminar(para) {
+  const msg = porEliminar.value
+  if (!msg || !contactoActivo.value) return
+  eliminando.value = true
+  try {
+    await chat.eliminarMensaje(contactoActivo.value.id, msg, para)
+    porEliminar.value = null
+    toast.add({ type: 'success', message: para === 'todos' ? 'Mensaje eliminado para todos' : 'Mensaje eliminado para ti' })
+  } catch (err) {
+    toast.add({ type: 'error', message: err.message })
+  } finally {
+    eliminando.value = false
+  }
+}
+
 // ── Visor ──────────────────────────────────────────────────────────────────
 function abrirVisor(msg) {
   const items = mensajesActuales.value
-    .filter(m => ['imagen', 'gif', 'video'].includes(m.tipo) && m.archivo && !m._estado)
+    .filter(m => ['imagen', 'gif', 'video'].includes(m.tipo) && m.archivo && !m._estado && !m.eliminado)
     .map(m => ({ ...m, propio: esPropio(m), de_nombre: m.de_nombre || (esPropio(m) ? auth.user?.nombre : contactoActivo.value?.nombre) }))
   const index = items.findIndex(m => (m.id && m.id === msg.id))
   abrirVisorCon(items, Math.max(0, index))
@@ -607,7 +711,7 @@ async function vaciarEsteChat() {
   try {
     await chat.limpiarConversacion(contactoActivo.value.id)
     panelAbierto.value = false
-    toast.add({ type: 'success', message: 'Conversación eliminada' })
+    toast.add({ type: 'success', message: 'Chat vaciado' })
   } catch {
     toast.add({ type: 'error', message: 'No se pudo vaciar la conversación' })
   } finally {
@@ -629,7 +733,7 @@ async function vaciarTodoElChat() {
 // ── Teclado: Esc cierra lo que esté encima ─────────────────────────────────
 function onKeydown(e) {
   if (e.key !== 'Escape') return
-  if (visor.value || adjuntos.value.length) return // lo manejan sus propios componentes
+  if (visor.value || adjuntos.value.length || acciones.value || porEliminar.value) return // lo manejan sus propios componentes
   if (menu.value) menu.value = null
   else if (showConfirmVaciarChat.value) showConfirmVaciarChat.value = false
   else if (showConfirmVaciarTodo.value) showConfirmVaciarTodo.value = false
@@ -815,6 +919,27 @@ onBeforeUnmount(() => {
 .dropdown-item.danger { color: #dc2626; }
 .dropdown-item.danger:hover:not(:disabled) { background: #fef2f2; }
 .dropdown-item:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Botón de opciones del mensaje: visible al pasar el cursor (oculto en táctil) */
+.msg-more {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: #65656f;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  opacity: 0;
+  transform: scale(.85);
+  transition: opacity .12s, transform .12s;
+}
+.msg-row:hover .msg-more, .msg-more:focus-visible, .msg-row.is-selected .msg-more { opacity: 1; transform: scale(1); }
+.msg-more:hover { color: #0D89CB; }
+@media (hover: none) { .msg-more { display: none; } }
+.msg-row.is-selected { background: rgba(13, 137, 203, .08); border-radius: 12px; }
+.msg-row { -webkit-touch-callout: none; transition: background-color .15s; }
 
 .skeleton {
   background: linear-gradient(90deg, #eeeef1 0%, #f7f7f9 50%, #eeeef1 100%);

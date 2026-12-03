@@ -1,6 +1,15 @@
 <template>
+  <!-- ── Eliminado para todos ── -->
+  <div v-if="msg.eliminado" class="bubble deleted" :class="[propio ? 'own' : 'other', { tail: finGrupo }]">
+    <span class="inline-flex items-center gap-1.5">
+      <Ban class="w-4 h-4 flex-shrink-0" :stroke-width="2" />
+      {{ propio ? 'Eliminaste este mensaje' : 'Se eliminó este mensaje' }}
+    </span>
+    <span class="meta-spacer"></span><span class="meta">{{ formatHour(msg.created_at) }}</span>
+  </div>
+
   <!-- ── Solo emojis: grandes y sin burbuja, como en WhatsApp ── -->
-  <div v-if="esTexto && jumbo" class="jumbo" :class="propio ? 'items-end' : 'items-start'">
+  <div v-else-if="esTexto && jumbo" class="jumbo" :class="propio ? 'items-end' : 'items-start'">
     <span class="leading-none select-text">{{ msg.mensaje }}</span>
     <span class="meta-inline"><Meta /></span>
   </div>
@@ -108,7 +117,7 @@ const tipo     = computed(() => props.msg.tipo || 'texto')
 const archivo  = computed(() => props.msg.archivo)
 const esTexto  = computed(() => tipo.value === 'texto')
 const esVisual = computed(() => ['imagen', 'gif', 'video'].includes(tipo.value) && !!archivo.value)
-const jumbo    = computed(() => soloEmojis(props.msg.mensaje))
+const jumbo    = computed(() => !props.msg.eliminado && soloEmojis(props.msg.mensaje))
 
 const srcOriginal = computed(() => props.msg._localUrl || archivo.value?.url)
 const srcVisual = computed(() => {
@@ -206,6 +215,11 @@ Estado.props = ['inline']
 .other.tail { border-bottom-left-radius: 6px; }
 
 .bubble.media { padding: 3px; max-width: none; }
+/* Eliminado: mismo lugar en la conversación, contenido atenuado */
+.bubble.deleted { font-style: italic; font-size: 14px; box-shadow: none; }
+.own.deleted   { background: #d9ecf7; color: #4a6b80; }
+.other.deleted { background: #fff;    color: #8a8a95; border: 1px solid rgba(0, 0, 0, .06); }
+.own.deleted .meta { color: #6f8ea3; }
 .bubble.doc   { padding: 4px 4px 7px; width: min(300px, 70vw); max-width: none; }
 
 /* Hora + palomitas */
