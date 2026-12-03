@@ -1,153 +1,121 @@
 <template>
-  <div class="min-h-screen flex">
+  <AuthLayout
+    eyebrow="SIGEP · Sistema de gestión de pedidos"
+    title="Cada pieza de vidrio,"
+    accent="del corte a la entrega."
+    description="Pedidos, producción, inventario y rutas de entrega en un solo lugar, con seguimiento en tiempo real para cada área."
+  >
+    <!-- Encabezado -->
+    <header class="mb-8">
+      <h2 class="auth-title auth-reveal" style="--d: 140ms">Iniciar sesión</h2>
+      <p class="auth-subtitle auth-reveal" style="--d: 200ms">Accede con la cuenta que te asignó tu administrador.</p>
+    </header>
 
-    <!-- ── Panel Izquierdo: Imagen + Marca ── -->
-    <div class="hidden lg:flex lg:w-5/12 relative flex-col justify-between p-10 overflow-hidden"
-      :style="{
-        backgroundImage: 'url(https://images.unsplash.com/photo-1486325212027-8081e485255e?w=900&q=80)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center'
-      }"
-    >
-      <div class="absolute inset-0 bg-[#0f2540]/75"></div>
+    <form @submit.prevent="handleLogin" class="space-y-5" novalidate>
 
-      <!-- Logo top -->
-      <div class="relative z-10 flex items-center gap-3">
-        <img src="/icons/glass-caribe.svg" class="h-10 w-auto object-contain" alt="Glass Caribe"/>
-        <p class="text-white font-bold text-base tracking-wide">Glass Caribe</p>
-      </div>
-
-      <!-- Central text -->
-      <div class="relative z-10">
-        <p class="text-white/50 text-xs uppercase tracking-widest font-medium mb-4">
-          Sistema de Gestión
+      <!-- Correo -->
+      <div class="auth-reveal" style="--d: 260ms">
+        <label for="login-email" class="auth-label">Correo electrónico</label>
+        <div class="auth-field" :class="{ invalid: emailInvalid }">
+          <Mail class="auth-field-icon" :stroke-width="1.8" />
+          <input
+            id="login-email"
+            ref="emailRef"
+            v-model.trim="form.email"
+            type="email"
+            inputmode="email"
+            class="auth-input"
+            placeholder="usuario@glasscaribe.com"
+            autocomplete="username"
+            :aria-invalid="emailInvalid"
+            aria-describedby="login-email-msg"
+            @blur="touched.email = true"
+          />
+        </div>
+        <p id="login-email-msg" class="auth-field-msg" :class="{ show: emailInvalid }">
+          Escribe un correo válido.
         </p>
-        <h1 class="font-serif text-5xl font-bold text-white leading-tight mb-5">
-          Gestión<br>precisa.<br>
-          <span class="text-yellow-400">Resultados</span><br>medibles.
-        </h1>
-        <p class="text-white/60 text-sm leading-relaxed max-w-xs">
-          Controla pedidos, producción y entregas desde un único panel de control.
-        </p>
       </div>
 
-      <!-- Bottom decoration -->
-      <div class="relative z-10">
-        <div class="flex gap-1">
-          <div class="w-8 h-1 rounded-full bg-yellow-400"></div>
-          <div class="w-2 h-1 rounded-full bg-white/30"></div>
-          <div class="w-2 h-1 rounded-full bg-white/30"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── Panel Derecho: Formulario ── -->
-    <div class="w-full lg:w-7/12 bg-white flex items-center justify-center p-8 min-h-screen">
-      <div class="w-full max-w-md">
-
-        <!-- Mobile logo -->
-        <div class="flex items-center justify-center gap-3 mb-10 lg:hidden">
-          <img src="/icons/glass-caribe.svg" class="h-10 w-auto object-contain" alt="Glass Caribe"/>
-          <p class="font-bold text-gray-900 text-base tracking-wide">Glass Caribe</p>
-        </div>
-
-        <!-- Header -->
-        <div class="flex items-start justify-between mb-8">
-          <div>
-            <h2 class="font-serif text-2xl font-bold text-gray-900">Bienvenido</h2>
-            <p class="text-gray-400 text-sm mt-1">Ingresa tus credenciales para continuar</p>
-          </div>
-          <!-- Glass Caribe logo -->
-          <div class="flex items-center gap-2 flex-shrink-0 ml-4">
-            <img src="/icons/glass-caribe.svg" class="h-11 w-auto object-contain" alt="Glass Caribe"/>
-          </div>
-        </div>
-
-        <!-- Form -->
-        <form @submit.prevent="handleLogin" class="space-y-5">
-
-          <div>
-            <label class="form-label">Correo electrónico</label>
-            <input
-              v-model="form.email"
-              type="email"
-              class="input-field"
-              placeholder="usuario@empresa.com"
-              required
-              autocomplete="email"
-            />
-          </div>
-
-          <div>
-            <label class="form-label">Contraseña</label>
-            <div class="relative">
-              <input
-                v-model="form.password"
-                :type="showPw ? 'text' : 'password'"
-                class="input-field pr-12"
-                placeholder="••••••••"
-                required
-                autocomplete="current-password"
-              />
-              <button type="button" @click="showPw = !showPw"
-                class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
-                <EyeOff v-if="showPw" class="w-4 h-4" :stroke-width="2" />
-                <Eye v-else class="w-4 h-4" :stroke-width="2" />
-              </button>
-            </div>
-          </div>
-
-          <!-- reCAPTCHA — solo en web (no en APK nativa) -->
-          <div v-if="!isNative" class="flex justify-center">
-            <app-recaptcha
-              ref="recaptchaRef"
-              :sitekey="RECAPTCHA_SITE_KEY"
-              @verify="onVerify"
-              @expired="onExpire"
-            />
-          </div>
-
-          <!-- Error -->
-          <div v-if="errorMsg"
-            class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600 flex items-center gap-2">
-            <AlertCircle class="w-4 h-4 flex-shrink-0" :stroke-width="2" />
-            {{ errorMsg }}
-          </div>
-
-          <!-- Submit -->
-          <button type="submit" :disabled="loading"
-            class="w-full btn-primary justify-center py-3 text-base shadow-md hover:shadow-lg
-                   bg-[#0D89CB] hover:bg-[#00659C] disabled:opacity-50 disabled:cursor-not-allowed">
-            <Loader2 v-if="loading" class="w-5 h-5 animate-spin" :stroke-width="2" />
-            {{ loading ? 'Ingresando...' : 'Iniciar sesión' }}
+      <!-- Contraseña -->
+      <div class="auth-reveal" style="--d: 320ms">
+        <label for="login-password" class="auth-label">Contraseña</label>
+        <div class="auth-field">
+          <Lock class="auth-field-icon" :stroke-width="1.8" />
+          <input
+            id="login-password"
+            v-model="form.password"
+            :type="showPw ? 'text' : 'password'"
+            class="auth-input has-toggle"
+            placeholder="Tu contraseña"
+            autocomplete="current-password"
+            aria-describedby="login-caps-msg"
+            @keydown="checkCaps"
+            @keyup="checkCaps"
+            @blur="capsOn = false"
+          />
+          <button type="button" class="auth-toggle" @click="showPw = !showPw"
+            :aria-label="showPw ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            :aria-pressed="showPw">
+            <EyeOff v-if="showPw" class="w-4 h-4" :stroke-width="2" />
+            <Eye v-else class="w-4 h-4" :stroke-width="2" />
           </button>
-        </form>
-
-        <!-- Links -->
-        <div class="mt-6 text-center space-y-2">
-          <router-link to="/forgot-password"
-            class="text-sm text-[#0D89CB] hover:text-[#00659C] font-medium transition-colors hover:underline">
+        </div>
+        <div class="flex items-start justify-between gap-3 mt-2">
+          <p id="login-caps-msg" class="auth-field-msg warn !mt-0" :class="{ show: capsOn }">
+            Bloq Mayús está activado.
+          </p>
+          <router-link to="/forgot-password" class="auth-link ml-auto shrink-0 text-xs">
             ¿Olvidaste tu contraseña?
           </router-link>
-          <p class="text-sm text-gray-400">
-            ¿No tienes cuenta?
-            <router-link to="/register" class="text-[#0D89CB] hover:underline font-semibold">Solicita acceso</router-link>
-          </p>
         </div>
-
-        <p class="text-center text-xs text-gray-300 mt-10">Glass Caribe © 2025</p>
-
       </div>
+
+      <!-- reCAPTCHA — solo en web con clave configurada (no en APK nativa ni en dev sin clave) -->
+      <div v-if="useRecaptcha" class="auth-reveal flex justify-center min-h-[78px]" style="--d: 380ms">
+        <app-recaptcha
+          ref="recaptchaRef"
+          :sitekey="RECAPTCHA_SITE_KEY"
+          @verify="onVerify"
+          @expired="onExpire"
+        />
+      </div>
+
+      <!-- Error -->
+      <Transition name="auth-err">
+        <div v-if="errorMsg" :key="errorKey" role="alert" class="auth-error">
+          <AlertCircle class="w-4 h-4 flex-shrink-0 mt-0.5" :stroke-width="2" />
+          <span>{{ errorMsg }}</span>
+        </div>
+      </Transition>
+
+      <!-- Enviar -->
+      <div class="auth-reveal" style="--d: 440ms">
+        <button type="submit" :disabled="loading" :aria-busy="loading" class="auth-submit">
+          <Loader2 v-if="loading" class="w-5 h-5 animate-spin" :stroke-width="2" />
+          <span>{{ loading ? 'Verificando…' : 'Iniciar sesión' }}</span>
+          <ArrowRight v-if="!loading" class="auth-arrow w-4 h-4" :stroke-width="2.2" />
+        </button>
+      </div>
+    </form>
+
+    <!-- Solicitar acceso -->
+    <div class="auth-reveal mt-8 pt-6 border-t border-ink-100 text-center" style="--d: 500ms">
+      <p class="text-sm text-ink-400">
+        ¿Eres nuevo en Glass Caribe?
+        <router-link to="/register" class="auth-link">Solicita acceso</router-link>
+      </p>
     </div>
-  </div>
+  </AuthLayout>
 </template>
 
 <script setup>
-import { ref, inject } from 'vue'
+import { ref, computed, inject, onMounted } from 'vue'
 import { useRouter }   from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
 import AppRecaptcha    from '../components/shared/AppRecaptcha.vue'
-import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-vue-next'
+import AuthLayout      from '../components/shared/AuthLayout.vue'
+import { Eye, EyeOff, Loader2, AlertCircle, Mail, Lock, ArrowRight } from 'lucide-vue-next'
 import { Capacitor }   from '@capacitor/core'
 
 const router = useRouter()
@@ -156,22 +124,56 @@ const toast  = inject('toast')
 
 const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || ''
 const isNative           = Capacitor.isNativePlatform()
+// Sin clave (entorno local) no se muestra el widget; el backend sin
+// RECAPTCHA_SECRET_KEY tampoco lo verifica. En producción ambas existen.
+const useRecaptcha       = !isNative && !!RECAPTCHA_SITE_KEY
 
 const form           = ref({ email: '', password: '' })
+const touched        = ref({ email: false })
 const loading        = ref(false)
 const errorMsg       = ref('')
+const errorKey       = ref(0)
 const showPw         = ref(false)
-const recaptchaToken = ref(isNative ? 'NATIVE_APP' : '')
+const capsOn         = ref(false)
+const BYPASS_TOKEN   = isNative ? 'NATIVE_APP' : 'NO_RECAPTCHA'
+const recaptchaToken = ref(useRecaptcha ? '' : BYPASS_TOKEN)
 const recaptchaRef   = ref(null)
+const emailRef       = ref(null)
+
+const EMAIL_RE     = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const emailInvalid = computed(() => touched.value.email && !EMAIL_RE.test(form.value.email))
+
+onMounted(() => {
+  // Foco directo al correo en escritorio (en móvil abriría el teclado de golpe)
+  if (window.matchMedia('(min-width: 1024px)').matches) emailRef.value?.focus()
+})
+
+function checkCaps(e) {
+  if (typeof e.getModifierState === 'function') capsOn.value = e.getModifierState('CapsLock')
+}
 
 function onVerify(token) { recaptchaToken.value = token }
 function onExpire()      { recaptchaToken.value = '' }
 
+function showError(msg) {
+  errorMsg.value = msg
+  errorKey.value++ // re-dispara la animación aunque el mensaje se repita
+}
+
 async function handleLogin() {
   errorMsg.value = ''
+  touched.value.email = true
 
+  if (!EMAIL_RE.test(form.value.email)) {
+    emailRef.value?.focus()
+    return
+  }
+  if (!form.value.password) {
+    showError('Escribe tu contraseña.')
+    return
+  }
   if (!recaptchaToken.value) {
-    errorMsg.value = 'Por favor completa la verificación de seguridad'
+    showError('Por favor completa la verificación de seguridad.')
     return
   }
 
@@ -182,12 +184,14 @@ async function handleLogin() {
     router.push(auth.homeRoute)
   } catch (e) {
     if (!e.response) {
-      errorMsg.value = 'Sin conexión con el servidor. Intenta de nuevo.'
+      showError('Sin conexión con el servidor. Intenta de nuevo.')
+    } else if (e.response.status >= 500) {
+      showError('No pudimos iniciar sesión por un problema del servidor. Intenta en unos minutos.')
     } else {
-      errorMsg.value = e.response.data?.message || 'Credenciales incorrectas'
+      showError(e.response.data?.message || 'Correo o contraseña incorrectos.')
     }
     recaptchaRef.value?.reset()
-    recaptchaToken.value = isNative ? 'NATIVE_APP' : ''
+    recaptchaToken.value = useRecaptcha ? '' : BYPASS_TOKEN
   } finally {
     loading.value = false
   }

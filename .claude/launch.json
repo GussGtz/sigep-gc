@@ -2,6 +2,18 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "Backend (mac)",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["Backend_SIGEP-GC/node_modules/nodemon/bin/nodemon.js", "Backend_SIGEP-GC/server.js"],
+      "port": 3000
+    },
+    {
+      "name": "Vue App (mac)",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["vue-app/node_modules/vite/bin/vite.js", "--config", "vue-app/vite.config.js", "--host", "127.0.0.1", "--port", "5180", "--strictPort"],
+      "port": 5180
+    },
+    {
       "name": "Backend SIGEP-GC",
       "runtimeExecutable": "C:/nvm4w/nodejs/node.exe",
       "runtimeArgs": ["Backend_SIGEP-GC/node_modules/nodemon/bin/nodemon.js", "Backend_SIGEP-GC/server.js"],
